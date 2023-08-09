@@ -2,14 +2,14 @@ const INVENTORY_WIDTH = 200;
 const INVENTORY_PADDING = 20;
 const MAX_ICON_SIZE = 70;
 
-const SCTEngine =  class {
+const SCTEngine = class {
 
-    constructor (container, width, height) {
+    constructor(container, width, height) {
         console.log(`${container} ${height}x${width}`);
         this.width = width
         this.height = height
         this.modelWorker = new Worker("js/worker.js");
-                this.modelWorker.onmessage = function ({data: {solution, error}}) {
+        this.modelWorker.onmessage = function ({data: {solution, error}}) {
             if (solution) console.log(JSON.stringify(solution, null, "  "));
             else this.modelWorker.onerror(error);
         };
@@ -22,7 +22,7 @@ const SCTEngine =  class {
         this.#setupStage(container);
     };
 
-    #setupStage(container){
+    #setupStage(container) {
         this.stage = new Konva.Stage({
             container: container,
             width: width,
@@ -68,18 +68,19 @@ const SCTEngine =  class {
         }
     }
 
-           #locationDragEnd = function (img) {
-            const sct = this;
-            return function () {
-                sct.#snapToGrid(img);
-                sct.#computeRouting();
-            };
-        }
+    #locationDragEnd = function (img) {
+        const sct = this;
+        return function () {
+            sct.#snapToGrid(img);
+            sct.#computeRouting();
+        };
+    }
 
     #snapToGrid(draggable) {
         var img_center = [draggable.x() + draggable.width() / 2, draggable.y() + draggable.height() / 2];
         if (img_center[0] > this.width - INVENTORY_WIDTH) {
             draggable.absolutePosition({
+                x: draggable.inventoryPosition[0],
                 y: draggable.inventoryPosition[1]
             });
             draggable.inInventory = true;
@@ -200,8 +201,8 @@ const SCTEngine =  class {
                     this.networkLayer.add(img);
 
                 })
-            }
         }
+    }
 
     #drawGridPoints(json) {
         var grid_points = json["grid_points"];
@@ -325,19 +326,19 @@ const SCTEngine =  class {
     }
 
     #computeRouting() {
-            var locationElements = this.draggablesLayer.getChildren();
-            var totalCapacity = 0;
-            for (var n = 0; n < locationElements.length; n++) {
-                var locationElement = locationElements[n];
-                if (!locationElement.inInventory) {
-                    totalCapacity += locationElement.capacity;
-                }
-            }
-
-            if (totalCapacity >= 100) {
-                let txt = this.getModelStr();
-                console.log(txt);
-                this.modelWorker.postMessage(txt);
+        var locationElements = this.draggablesLayer.getChildren();
+        var totalCapacity = 0;
+        for (var n = 0; n < locationElements.length; n++) {
+            var locationElement = locationElements[n];
+            if (!locationElement.inInventory) {
+                totalCapacity += locationElement.capacity;
             }
         }
+
+        if (totalCapacity >= 100) {
+            let txt = this.getModelStr();
+            console.log(txt);
+            this.modelWorker.postMessage(txt);
+        }
+    }
 }
