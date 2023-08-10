@@ -1,6 +1,27 @@
 const INVENTORY_WIDTH = 200;
 const INVENTORY_PADDING = 20;
-const MAX_ICON_SIZE = 70;
+const MAX_ICON_SIZE = 50;
+const MAP_OFFSET = 100;
+
+function getConnectorPoints(from, to) {
+    const fromX = from.x() + from.width() / 2;
+    const fromY = from.y() + from.height() / 2;
+    const toX = to.x() + to.width() / 2;
+    const toY = to.y() + to.height() / 2;
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    let angle = Math.atan2(-dy, dx);
+
+    // const radius = Math.max(from.width(), to.width(), from.height(), to.height()) / 2;
+    const radius = Math.max(Math.sqrt(Math.pow(from.width(), 2) + Math.pow(from.height(), 2)),
+        Math.sqrt(Math.pow(to.width(), 2) + Math.pow(to.height(), 2))) / 2 * 1.1
+    return [
+        fromX + -radius * Math.cos(angle + Math.PI),
+        fromY + radius * Math.sin(angle + Math.PI),
+        toX + -radius * Math.cos(angle),
+        toY + radius * Math.sin(angle),
+    ];
+}
 
 const SCTEngine = class {
 
@@ -9,18 +30,125 @@ const SCTEngine = class {
         this.width = width
         this.height = height
         this.modelWorker = new Worker("js/worker.js");
+        this.transportCost = 1;
+        this.imgScale = 1;
+        this.totalCapacity = 0;
+
+        this.factories = new Set();
+        this.suppliers = new Set();
+        this.arrows = {};
+        this.#setupStage(container);
+        this.#setupWorker();
+    };
+
+    #setupWorker() {
+        const sct = this;
         this.modelWorker.onmessage = function ({data: {solution, error}}) {
-            if (solution) console.log(JSON.stringify(solution, null, "  "));
-            else this.modelWorker.onerror(error);
+            if (solution) {
+                // console.log(JSON.stringify(solution, null, "  "));
+                sct.#solutionHandler(solution)
+            } else sct.modelWorker.onerror(error);
         };
 
         this.modelWorker.onerror = function (err) {
             console.log(`Error: ${err.message || err}`);
         };
-        this.transportCost = 1;
-        this.imgScale = 1;
-        this.#setupStage(container);
-    };
+    }
+
+    get placedLocations() {
+        let locations = new Set();
+        var locationElements = this.draggablesLayer.getChildren();
+        for (let n = 0; n < locationElements.length; n++) {
+            var locationElement = locationElements[n];
+            if (!locationElement.inInventory) {
+                locations.add(locationElement)
+            }
+        }
+        return locations;
+    }
+
+   #clearArrows(draggable){
+        for (var key in this.arrows) {
+            // this.networkLayer.remove(arrow);
+            // let components = key.split(",")
+            // if (draggable.name() === components[0] || draggable.name() === components[1]){
+                this.arrows[key].setAttrs({strokeWidth: 0, fillEnabled: false})
+            // }
+        }
+    }
+
+    getArrow(from, to) {
+        let key = [from.name(), to.name()];
+        var arrow = this.arrows[key];
+        if (arrow !== undefined) {
+            return arrow;
+        } else {
+            if (to.customType === "factory") {
+                arrow = new Konva.Arrow({
+                    stroke: 'green',
+                    fill: 'green',
+                    strokeWidth: 1,
+                });
+            } else {
+                arrow = new Konva.Arrow({
+                    stroke: 'blue',
+                    fill: 'blue',
+                    strokeWidth: 1,
+                });
+            }
+            this.networkLayer.add(arrow);
+            this.arrows[key] = arrow;
+            return arrow;
+        }
+
+    }
+
+    #solutionHandler(solution) {
+        this.#drawArrows(solution);
+        this.#updateScore(solution["ObjectiveValue"]);
+    }
+
+    #drawArrows(solution) {
+        const arrowSize = 5;
+        this.placedLocations.forEach((l) => {
+            this.suppliers.forEach((s) => {
+                let varName = `Fin[${s.name()},${l.name()}]`;
+                let inFlow = solution["Columns"][varName]["Primal"];
+                var line = this.getArrow(s, l);
+                if (inFlow > 0) {
+                    const points = getConnectorPoints(s, l);
+                    line.points(points)
+                    line.setAttrs({strokeWidth: arrowSize * inFlow / 100, fillEnabled: true})
+                } else {
+                    line.setAttrs({strokeWidth: 0, fillEnabled: false})
+                }
+            })
+            sct.factories.forEach((f) => {
+                let outFlow = solution["Columns"][`Fout[${l.name()},${f.name()}]`]["Primal"];
+                var line = this.getArrow(l, f);
+                if (outFlow > 0) {
+                    const points = getConnectorPoints(l, f);
+                    line.points(points);
+                    line.setAttrs({strokeWidth: arrowSize * outFlow / 100, fillEnabled: true})
+                } else {
+                    line.setAttrs({strokeWidth: 0, fillEnabled: false})
+                }
+            })
+        });
+    }
+
+    #updateScore(transportCost){
+        var openingCost = 0;
+        this.placedLocations.forEach((l) => {
+            openingCost += l.cost;
+        })
+        if (transportCost !== null){
+            this.scoreText.text(`TOTAL SCORE: ${Math.floor(transportCost) + openingCost}\nOpening Cost: ${openingCost}\nTransport Cost: ${Math.floor(transportCost)}`)
+        }
+        else {
+            this.scoreText.text(`TOTAL SCORE: -\nOpening Cost: ${openingCost}\nTransport Cost: -`)
+        }
+    }
 
     #setupStage(container) {
         this.stage = new Konva.Stage({
@@ -35,7 +163,6 @@ const SCTEngine = class {
         this.inventoryLayer = new Konva.Layer();
         this.networkLayer = new Konva.Layer();
 
-
         this.stage.add(this.backgroundImageLayer);
         this.stage.add(this.gridLayer);
         this.stage.add(this.inventoryLayer);
@@ -47,11 +174,44 @@ const SCTEngine = class {
             x: this.width - INVENTORY_WIDTH,
             width: INVENTORY_WIDTH,
             height: height,
-            fill: 'grey',
+            fill: 'darkred',
             stroke: 'black',
             strokeWidth: 1
         });
         this.backgroundImageLayer.add(rect);
+        this.capContainer = new Konva.Rect({
+            y: this.height - 122,
+            x: 20,
+            width: 30,
+            height: 102,
+            fill: null,
+            cornerRadius: 5,
+            stroke: "grey",
+            strokeWidth: 2
+        });
+        this.capFilled = new Konva.Rect({
+            y: this.capContainer.y() + this.capContainer.height() - this.capContainer.strokeWidth(),
+            x: this.capContainer.x() + this.capContainer.strokeWidth() / 2,
+            width: this.capContainer.width()- this.capContainer.strokeWidth(),
+            height: 0,
+            fill: "green",
+            cornerRadius: this.capContainer.cornerRadius()
+        });
+        this.backgroundImageLayer.add(this.capFilled);
+        this.backgroundImageLayer.add(this.capContainer);
+
+
+        this.scoreText = new Konva.Text({
+            x: 50,
+            y: 50,
+            fontFamily: 'Calibri',
+            fontSize: 24,
+            align: 'left',
+            text: "",
+            fill: 'white'
+        });
+        this.backgroundImageLayer.add(this.scoreText);
+        this.#updateScore(null)
     };
 
     toggleGrid = function () {
@@ -68,24 +228,67 @@ const SCTEngine = class {
         }
     }
 
+    #updateTotalCapacity = function () {
+        var locationElements = this.draggablesLayer.getChildren();
+        this.totalCapacity = 0;
+        for (var n = 0; n < locationElements.length; n++) {
+            var locationElement = locationElements[n];
+            if (!locationElement.inInventory) {
+                this.totalCapacity += locationElement.capacity;
+            }
+        }
+
+        for (var n = 0; n < locationElements.length; n++) {
+            var locationElement = locationElements[n];
+            if (locationElement.inInventory && (locationElement.capacity + this.totalCapacity > 100)) {
+                locationElement.brightness(-0.4);
+                locationElement.setAttrs({draggable: false})
+                // locationElement.draggable = false;
+            } else {
+                locationElement.brightness(0);
+                // locationElement.draggable = true;
+                locationElement.setAttrs({draggable: true})
+            }
+        }
+
+        let newHeight = this.capContainer.height() * this.totalCapacity / 100;
+        let newY = this.capContainer.y() + this.capContainer.height() - newHeight;
+        this.capFilled.setAttrs({
+            height: newHeight,
+            y: newY
+        });
+    }
+
     #locationDragEnd = function (img) {
         const sct = this;
         return function () {
-            sct.#snapToGrid(img);
+            let has_changed = sct.#snapToGrid(img);
+            if (has_changed) {
+                sct.#updateTotalCapacity();
+                sct.#computeRouting();
+            }
+        };
+    }
+
+    #locationOnDrag = function (draggable) {
+        const sct = this;
+        return function () {
+            var img_center = [draggable.x() + draggable.width() / 2, draggable.y() + draggable.height() / 2];
+            sct.#updateTotalCapacity();
             sct.#computeRouting();
         };
     }
 
     #snapToGrid(draggable) {
         var img_center = [draggable.x() + draggable.width() / 2, draggable.y() + draggable.height() / 2];
-        if (img_center[0] > this.width - INVENTORY_WIDTH) {
-            draggable.absolutePosition({
-                x: draggable.inventoryPosition[0],
-                y: draggable.inventoryPosition[1]
-            });
+        var new_pos = [img_center[0], img_center[1]];
+        if (new_pos[0] > this.width - INVENTORY_WIDTH) {
+            new_pos = [draggable.inventoryPosition[0], draggable.inventoryPosition[1],]
             draggable.inInventory = true;
+            this.#clearArrows(draggable);
+            this.#updateScore(null);
         } else {
-            var new_pos = [draggable.x() + draggable.width() / 2, draggable.y() + draggable.height() / 2];
+            // var new_pos = [draggable.x() + draggable.width() / 2, draggable.y() + draggable.height() / 2];
             var img_max_diff = 500000;
             var gridPoints = this.gridLayer.getChildren();
 
@@ -96,22 +299,86 @@ const SCTEngine = class {
                 var shape_y = shape.y();
                 let dist = Math.pow(shape_x - img_center[0], 2) + Math.pow(shape_y - img_center[1], 2);
                 if (dist < img_max_diff) {
-                    new_pos = [shape_x, shape_y];
+                    new_pos = [shape_x - draggable.width() / 2, shape_y - draggable.height() / 2];
                     img_max_diff = dist;
                 }
             }
-            draggable.absolutePosition({
-                x: new_pos[0] - draggable.width() / 2,
-                y: new_pos[1] - draggable.height() / 2
-            });
             draggable.inInventory = false;
         }
+        draggable.absolutePosition({
+            x: new_pos[0],
+            y: new_pos[1]
+        });
+        let has_changed = !(new_pos[0] === draggable.grid_pos[0] && new_pos[1] === draggable.grid_pos[1]);
+        draggable.grid_pos = [new_pos[0], new_pos[1]]
+        return has_changed
     };
 
     async loadConfig(json) {
         this.#loadBackgroundImg(json);
         this.transportCost = json["transport_cost"] / this.imgScale; // adapt to scale
         this.#drawGridPoints(json);
+        this.#drawInventoryContent(json);
+        this.#drawSCNetwork(json);
+    }
+
+    #drawSCNetwork(json) {
+        for (let factoryId = 0; factoryId < json["factories"].length; factoryId++) {
+            let factoryDict = json["factories"][factoryId];
+            let size = Math.sqrt(factoryDict["capacity"] / 100) * MAX_ICON_SIZE;
+            let x_pos = factoryDict["x"] * this.imgScale - size / 2
+            let y_pos = factoryDict["y"] * this.imgScale - size / 2
+            Konva.Image.fromURL(
+                json["factory_icon_path"],
+                (img) => {
+                    img.setAttrs({
+                        width: size,
+                        height: size,
+                        x: x_pos + MAP_OFFSET,
+                        y: y_pos,
+                        name: factoryDict["name"],
+                        draggable: false,
+                        shadowColor: 'black',
+                        shadowBlur: 4,
+                        shadowOffset: { x: -3, y: 3 },
+                        shadowOpacity: 0.5,
+                    });
+                    img.customType = "factory";
+                    img.capacity = factoryDict["capacity"];
+                    this.networkLayer.add(img);
+                    this.factories.add(img);
+                })
+        }
+
+        for (let supplierId = 0; supplierId < json["supplier"].length; supplierId++) {
+            let supplierDict = json["supplier"][supplierId];
+            let size = Math.sqrt(supplierDict["capacity"] / 100) * MAX_ICON_SIZE;
+            let x_pos = supplierDict["x"] * this.imgScale - size / 2
+            let y_pos = supplierDict["y"] * this.imgScale - size / 2
+            Konva.Image.fromURL(
+                json["supplier_icon_path"],
+                (img) => {
+                    img.setAttrs({
+                        width: size,
+                        height: size,
+                        x: x_pos + MAP_OFFSET,
+                        y: y_pos,
+                        name: supplierDict["name"],
+                        draggable: false,
+                        shadowColor: 'black',
+                        shadowBlur: 4,
+                        shadowOffset: { x: -3, y: 3 },
+                        shadowOpacity: 0.5,
+                    });
+                    img.customType = "supplier";
+                    img.capacity = supplierDict["capacity"];
+                    this.networkLayer.add(img);
+                    this.suppliers.add(img);
+                })
+        }
+    }
+
+    #drawInventoryContent(json) {
         var group_label_y = 50;
         var baseLocationId = 0;
         for (var location_group in json["base_locations"]) {
@@ -129,6 +396,7 @@ const SCTEngine = class {
             let offset = 10;
             for (let groupCount = 0; groupCount < json["base_locations"][location_group]["number"]; groupCount++) {
                 let capacity = json["base_locations"][location_group]["capacity"];
+                let cost = json["base_locations"][location_group]["cost"];
                 let size = Math.sqrt(capacity / 100) * MAX_ICON_SIZE;
                 let max_per_row = Math.floor((INVENTORY_WIDTH - 2 * INVENTORY_PADDING) / (size + offset));
                 let x_pos = x_pos_base + (groupCount % max_per_row) * (size + offset);
@@ -143,64 +411,25 @@ const SCTEngine = class {
                             x: x_pos,
                             y: y_pos,
                             name: name,
-                            draggable: true
+                            draggable: true,
+                            shadowColor: 'black',
+                        shadowBlur: 4,
+                        shadowOffset: { x: -3, y: 3 },
+                        shadowOpacity: 0.5,
                         });
                         img.inventoryPosition = [x_pos, y_pos];
                         img.inInventory = true;
                         img.capacity = capacity;
+                        img.cost = cost;
+                        img.grid_pos = [null, null];
                         this.draggablesLayer.add(img);
-
-                        img.on('dragend', this.#locationDragEnd(img));
+                        img.cache();
+                        img.filters([Konva.Filters.Brighten]);
+                        img.on('dragmove', this.#locationDragEnd(img));
                     })
                 baseLocationId += 1;
             }
             group_label_y += 180;
-        }
-
-        for (let factoryId = 0; factoryId < json["factories"].length; factoryId++) {
-            let factoryDict = json["factories"][factoryId];
-            let size = Math.sqrt(factoryDict["capacity"] / 100) * MAX_ICON_SIZE;
-            let x_pos = factoryDict["x"] * this.imgScale - size / 2
-            let y_pos = factoryDict["y"] * this.imgScale - size / 2
-            Konva.Image.fromURL(
-                json["factory_icon_path"],
-                (img) => {
-                    img.setAttrs({
-                        width: size,
-                        height: size,
-                        x: x_pos,
-                        y: y_pos,
-                        name: factoryDict["name"],
-                        draggable: false
-                    });
-                    img.customType = "factory";
-                    img.capacity = factoryDict["capacity"];
-                    this.networkLayer.add(img);
-
-                })
-        }
-
-        for (let supplierId = 0; supplierId < json["supplier"].length; supplierId++) {
-            let supplierDict = json["supplier"][supplierId];
-            let size = Math.sqrt(supplierDict["capacity"] / 100) * MAX_ICON_SIZE;
-            let x_pos = supplierDict["x"] * this.imgScale - size / 2
-            let y_pos = supplierDict["y"] * this.imgScale - size / 2
-            Konva.Image.fromURL(
-                json["supplier_icon_path"],
-                (img) => {
-                    img.setAttrs({
-                        width: size,
-                        height: size,
-                        x: x_pos,
-                        y: y_pos,
-                        name: supplierDict["name"],
-                        draggable: false
-                    });
-                    img.customType = "supplier";
-                    img.capacity = supplierDict["capacity"];
-                    this.networkLayer.add(img);
-
-                })
         }
     }
 
@@ -211,7 +440,7 @@ const SCTEngine = class {
             var point = grid_points[n];
 
             var gridOverlay = new Konva.Circle({
-                x: point[0] * this.imgScale,
+                x: point[0] * this.imgScale + MAP_OFFSET,
                 y: point[1] * this.imgScale,
                 radius: 5,
             });
@@ -225,6 +454,11 @@ const SCTEngine = class {
         // draw backgroundImage
         var backgroundImage = new Konva.Image({
             image: imageObj,
+            x: MAP_OFFSET,
+            shadowColor: 'black',
+            shadowBlur: 10,
+            shadowOffset: { x: -10, y: 10 },
+            shadowOpacity: 0.5,
         });
         this.backgroundImageLayer.add(backgroundImage);
         var imgRatio = json["map_size"]["width"] / json["map_size"]["height"];
@@ -234,26 +468,6 @@ const SCTEngine = class {
     }
 
     getModelStr() {
-        let factories = new Set();
-        let suppliers = new Set();
-        let locations = new Set();
-
-        var networkElements = this.networkLayer.getChildren();
-        var locationElements = this.draggablesLayer.getChildren();
-        for (let n = 0; n < locationElements.length; n++) {
-            var locationElement = locationElements[n];
-            if (!locationElement.inInventory) {
-                locations.add(locationElement)
-            }
-        }
-        for (let n = 0; n < networkElements.length; n++) {
-            var networkElement = networkElements[n];
-            if (networkElement.customType === "factory") {
-                factories.add(networkElement)
-            } else {
-                suppliers.add(networkElement)
-            }
-        }
         var varCounter = 1;
         var constrCounter = 1;
         var in_flow = {};
@@ -262,20 +476,21 @@ const SCTEngine = class {
         var objective = " obj: "
         var constraints = ""
         const transportCost = this.transportCost;
-        locations.forEach(function (l) {
+        const sct = this;
+        this.placedLocations.forEach(function (l) {
             var flowConstr = ` c${constrCounter}: `
-            factories.forEach(function (f) {
-                // let varName = `outFlow${l.name()}${f.name()}`;
-                let varName = `x${varCounter}`;
+            sct.factories.forEach(function (f) {
+                let varName = `Fout[${l.name()},${f.name()}]`;
+                // let varName = `x${varCounter}`;
                 out_flow[[l.name(), f.name()]] = varName;
                 varCounter += 1;
                 let cost = Math.sqrt(Math.pow(f.x() - l.x(), 2) + Math.pow(f.y() - l.y(), 2)) * transportCost;
                 objective += ` + ${cost} ${varName}`
                 flowConstr += ` + ${varName}`
             });
-            suppliers.forEach(function (s) {
-                // let varName = `inFlow${s.name()}${l.name()}`;
-                let varName = `x${varCounter}`;
+            sct.suppliers.forEach(function (s) {
+                let varName = `Fin[${s.name()},${l.name()}]`;
+                // let varName = `x${varCounter}`;
                 in_flow[[s.name(), l.name()]] = varName;
                 varCounter += 1;
                 let cost = Math.sqrt(Math.pow(s.x() - l.x(), 2) + Math.pow(s.y() - l.y(), 2)) * transportCost;
@@ -287,11 +502,10 @@ const SCTEngine = class {
             constrCounter += 1;
         })
 
-        locations.forEach(function (l) {
+        this.placedLocations.forEach(function (l) {
             var locCapConstr = ` c${constrCounter}:`;
-            suppliers.forEach(function (s) {
+            sct.suppliers.forEach(function (s) {
                 let varName = in_flow[[s.name(), l.name()]];
-                console.log(`in_flow[${s.name()}, ${l.name()}] -> ${varName}`)
                 locCapConstr += ` + ${varName}`
             })
             locCapConstr += ` <= ${l.capacity}`
@@ -299,9 +513,9 @@ const SCTEngine = class {
             constrCounter += 1;
         })
 
-        suppliers.forEach(function (s) {
+        this.suppliers.forEach(function (s) {
             var suppCapConstr = ` c${constrCounter}:`;
-            locations.forEach(function (l) {
+            sct.placedLocations.forEach(function (l) {
                 let varName = in_flow[[s.name(), l.name()]];
                 suppCapConstr += ` + ${varName}`
             })
@@ -310,9 +524,9 @@ const SCTEngine = class {
             constrCounter += 1;
         })
 
-        factories.forEach(function (f) {
+        this.factories.forEach(function (f) {
             var facCapConstr = ` c${constrCounter}:`;
-            locations.forEach(function (l) {
+            sct.placedLocations.forEach(function (l) {
                 let varName = out_flow[[l.name(), f.name()]]
                 facCapConstr += ` + ${varName}`
             })
@@ -326,18 +540,9 @@ const SCTEngine = class {
     }
 
     #computeRouting() {
-        var locationElements = this.draggablesLayer.getChildren();
-        var totalCapacity = 0;
-        for (var n = 0; n < locationElements.length; n++) {
-            var locationElement = locationElements[n];
-            if (!locationElement.inInventory) {
-                totalCapacity += locationElement.capacity;
-            }
-        }
-
-        if (totalCapacity >= 100) {
+        if (this.totalCapacity >= 100) {
             let txt = this.getModelStr();
-            console.log(txt);
+            // console.log(txt);
             this.modelWorker.postMessage(txt);
         }
     }

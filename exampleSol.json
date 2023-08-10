@@ -1,0 +1,72 @@
+//Minimize
+// obj:  + 1263039.587661448 Fout[L0,F1] + 880307.3326969392 Fin[S1,L0]
+//Subject To
+// c1:  + Fout[L0,F1] - Fin[S1,L0] = 0
+// c2: + Fin[S1,L0] <= 100
+// c3: + Fin[S1,L0] <= 100
+// c4: + Fout[L0,F1] = 100
+//End
+{
+  "Status": "Optimal",
+  "Columns": {
+    "Fout[L0,F1]": {
+      "Index": 0,
+      "Status": "BS",
+      "Lower": 0,
+      "Upper": null,
+      "Primal": 100,
+      "Dual": 0,
+      "Name": "Fout[L0,F1]"
+    },
+    "Fin[S1,L0]": {
+      "Index": 1,
+      "Status": "BS",
+      "Lower": 0,
+      "Upper": null,
+      "Primal": 100,
+      "Dual": 0,
+      "Name": "Fin[S1,L0]"
+    }
+  },
+  "Rows": [
+    {
+      "Index": 0,
+      "Status": "FX",
+      "Lower": 0,
+      "Upper": 0,
+      "Primal": 0,
+      "Dual": -880307,
+      "Name": "c1"
+    },
+    {
+      "Index": 1,
+      "Status": "BS",
+      "Lower": null,
+      "Upper": 100,
+      "Primal": 100,
+      "Dual": 0,
+      "Name": "c2"
+    },
+    {
+      "Index": 2,
+      "Status": "BS",
+      "Lower": null,
+      "Upper": 100,
+      "Primal": 100,
+      "Dual": 0,
+      "Name": "c3"
+    },
+    {
+      "Index": 3,
+      "Status": "UB",
+      "Lower": 100,
+      "Upper": 100,
+      "Primal": 100,
+      "Dual": 2143350,
+      "Name": "c4"
+    }
+  ],
+  "IsLinear": true,
+  "IsQuadratic": false,
+  "ObjectiveValue": 214334692.0358387
+}

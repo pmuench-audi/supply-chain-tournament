@@ -6,18 +6,26 @@
   "warehouse_icon_path": "/imgs/location.png",
   "factory_icon_path": "/imgs/factory.png",
   "supplier_icon_path": "/imgs/supplier.png",
-  "transport_cost": 1000,
+  "transport_cost": 0.05,
   "factories": [
     {"name":  "F1",
-    "capacity": 100,
+    "capacity": 75,
     "x": 82,
-    "y": 1394}
+    "y": 1394},
+    {"name":  "F2",
+    "capacity": 25,
+    "x": 697,
+    "y": 2542}
   ],
   "supplier": [
     {"name":  "S1",
-    "capacity": 100,
+    "capacity": 25,
     "x":  1722,
-    "y": 902}
+    "y": 902},
+    {"name":  "S2",
+    "capacity": 75,
+    "x":  2296,
+    "y": 2419}
   ],
   "base_locations": {
     "very_large": {
