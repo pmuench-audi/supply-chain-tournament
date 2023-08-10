@@ -1,7 +1,8 @@
-const INVENTORY_WIDTH = 200;
+const INVENTORY_WIDTH = 250;
 const INVENTORY_PADDING = 20;
 const MAX_ICON_SIZE = 50;
-const MAP_OFFSET = 100;
+const MAP_OFFSET = INVENTORY_WIDTH + 50;
+const VW_DOLLAR_SIGN = "𝕍";
 
 function getConnectorPoints(from, to) {
     const fromX = from.x() + from.width() / 2;
@@ -143,10 +144,14 @@ const SCTEngine = class {
             openingCost += l.cost;
         })
         if (transportCost !== null){
-            this.scoreText.text(`TOTAL SCORE: ${Math.floor(transportCost) + openingCost}\nOpening Cost: ${openingCost}\nTransport Cost: ${Math.floor(transportCost)}`)
+            this.totalScoreBar.updateValue(Math.floor(transportCost) + openingCost)
+            this.palcementCostBar.updateValue(openingCost)
+            this.transportCostBar.updateValue(Math.floor(transportCost))
         }
         else {
-            this.scoreText.text(`TOTAL SCORE: -\nOpening Cost: ${openingCost}\nTransport Cost: -`)
+            this.totalScoreBar.updateValue(null)
+            this.palcementCostBar.updateValue(null)
+            this.transportCostBar.updateValue(null)
         }
     }
 
@@ -171,46 +176,124 @@ const SCTEngine = class {
 
         // inventory background
         var rect = new Konva.Rect({
-            x: this.width - INVENTORY_WIDTH,
+            x: 0,
             width: INVENTORY_WIDTH,
             height: height,
-            fill: 'darkred',
-            stroke: 'black',
-            strokeWidth: 1
-        });
-        this.backgroundImageLayer.add(rect);
-        this.capContainer = new Konva.Rect({
-            y: this.height - 122,
-            x: 20,
-            width: 30,
-            height: 102,
-            fill: null,
-            cornerRadius: 5,
-            stroke: "grey",
+            fill: 'black',
+            stroke: 'grey',
             strokeWidth: 2
         });
-        this.capFilled = new Konva.Rect({
-            y: this.capContainer.y() + this.capContainer.height() - this.capContainer.strokeWidth(),
-            x: this.capContainer.x() + this.capContainer.strokeWidth() / 2,
-            width: this.capContainer.width()- this.capContainer.strokeWidth(),
-            height: 0,
-            fill: "green",
-            cornerRadius: this.capContainer.cornerRadius()
-        });
-        this.backgroundImageLayer.add(this.capFilled);
-        this.backgroundImageLayer.add(this.capContainer);
+        this.backgroundImageLayer.add(rect);
+
+        Konva.Image.fromURL(
+        "./imgs/Audi_Rings_Medium_wh-RGB.png",
+        (img) => {
+            img.setAttrs({
+                width: 150,
+                height: 50,
+                x: 50,
+                y: 20,
+                name: "logo"
+            });
+            this.inventoryLayer.add(img);
+        })
+
+        let titleText = new Konva.Text({
+            x: 40,
+            y: 100,
+            fontSize: 20,
+            text: "SUPPLY CHAIN\nTOURNAMENT",
+            align: "center",
+            fill: null
+        })
+        this.inventoryLayer.add(titleText);
+
+        const cfl = new CustomFontLoader("AudiType")
+        cfl.whenFontIsLoaded(() => {titleText.fontFamily('AudiType'); titleText.fill("white")})
+
+        let splitter1 = new Konva.Line({
+            points: [20, 150, INVENTORY_WIDTH - 20, 150],
+            fill: "white",
+            stroke: "white"
+        })
+        this.inventoryLayer.add(splitter1);
+
+        let missionText = new Konva.Text({
+            x: 20,
+            y: 160,
+            fontSize: 15,
+            fill: "white",
+            text: "Your mission: Set 100% capacity"
+        })
+        this.inventoryLayer.add(missionText);
+
+        this.capCompletionBar = new CompletionBar({
+            x: 20,
+            y: 180,
+            width: INVENTORY_WIDTH - 40,
+            height: 40,
+            barColor: "green",
+            outlineColor: "grey",
+            orientation: "landscape",
+            outlineWidth: 1,
+            backGroundColor: "black",
+            label: "Capacity",
+            labelFontSize: 15
+        })
+        this.inventoryLayer.add(this.capCompletionBar)
+
+        this.totalScoreBar = new CompletionBar({
+            x: 20,
+            y: 240,
+            width: INVENTORY_WIDTH - 40,
+            height: 40,
+            barColor: "yellow",
+            outlineColor: "grey",
+            orientation: "landscape",
+            outlineWidth: 1,
+            backGroundColor: "black",
+            label: "Total Cost",
+            capacity: 30000,
+            labelFontSize: 15,
+            formattingCB: (val) => `${val}${VW_DOLLAR_SIGN}`
+        })
+        this.inventoryLayer.add(this.totalScoreBar);
+
+        this.transportCostBar = new CompletionBar({
+            x: 40,
+            y: 300,
+            width: INVENTORY_WIDTH - 60,
+            height: 40,
+            barColor: "red",
+            outlineColor: "grey",
+            orientation: "landscape",
+            outlineWidth: 1,
+            backGroundColor: "black",
+            label: "Transport Cost",
+            capacity: 30000,
+            labelFontSize: 15,
+            formattingCB: (val) => `${val}${VW_DOLLAR_SIGN}`
+        })
+        this.inventoryLayer.add(this.transportCostBar);
+
+        this.palcementCostBar = new CompletionBar({
+            x: 40,
+            y: 350,
+            width: INVENTORY_WIDTH - 60,
+            height: 40,
+            barColor: "red",
+            outlineColor: "grey",
+            orientation: "landscape",
+            outlineWidth: 1,
+            backGroundColor: "black",
+            label: "Placement Cost",
+            capacity: 30000,
+            labelFontSize: 15,
+            formattingCB: (val) => `${val}${VW_DOLLAR_SIGN}`
+        })
+        this.inventoryLayer.add(this.palcementCostBar);
 
 
-        this.scoreText = new Konva.Text({
-            x: 50,
-            y: 50,
-            fontFamily: 'Calibri',
-            fontSize: 24,
-            align: 'left',
-            text: "",
-            fill: 'white'
-        });
-        this.backgroundImageLayer.add(this.scoreText);
         this.#updateScore(null)
     };
 
@@ -251,12 +334,7 @@ const SCTEngine = class {
             }
         }
 
-        let newHeight = this.capContainer.height() * this.totalCapacity / 100;
-        let newY = this.capContainer.y() + this.capContainer.height() - newHeight;
-        this.capFilled.setAttrs({
-            height: newHeight,
-            y: newY
-        });
+        this.capCompletionBar.updateValue(this.totalCapacity)
     }
 
     #locationDragEnd = function (img) {
@@ -279,10 +357,14 @@ const SCTEngine = class {
         };
     }
 
+    #isPositionInInventory(position){
+        return position[0] <= INVENTORY_WIDTH
+    }
+
     #snapToGrid(draggable) {
         var img_center = [draggable.x() + draggable.width() / 2, draggable.y() + draggable.height() / 2];
         var new_pos = [img_center[0], img_center[1]];
-        if (new_pos[0] > this.width - INVENTORY_WIDTH) {
+        if (this.#isPositionInInventory(new_pos)) {
             new_pos = [draggable.inventoryPosition[0], draggable.inventoryPosition[1],]
             draggable.inInventory = true;
             this.#clearArrows(draggable);
@@ -379,28 +461,61 @@ const SCTEngine = class {
     }
 
     #drawInventoryContent(json) {
-        var group_label_y = 50;
+        var group_label_y = 500;
+        var group_label_x = INVENTORY_PADDING;
         var baseLocationId = 0;
+        var locationGroupId = 1;
+        const tileHeight = 120;
+        const tileWidth = (INVENTORY_WIDTH - 3 * INVENTORY_PADDING) / 2;
         for (var location_group in json["base_locations"]) {
-            var group_name = new Konva.Text({
-                x: window.innerWidth - INVENTORY_WIDTH + INVENTORY_PADDING,
+            var tileContainer = new Konva.Rect({
+                x: group_label_x,
                 y: group_label_y,
+                width: tileWidth,
+                height: tileHeight,
+                stroke: "white",
+                strokeWidth:1
+            })
+            var tileInnerContainer = new Konva.Rect({
+                x: group_label_x,
+                y: group_label_y+ 1/4 * tileHeight,
+                width: tileWidth,
+                height: 1, //tileHeight -  + 1/2 * tileHeight,
+                stroke: "white",
+                strokeWidth:1
+            })
+            var groupHeader = new Konva.Text({
+                x: tileContainer.x() + 5,
+                y: tileContainer.y() + 5,
+                width: tileContainer.width() - 10,
                 fontFamily: 'Calibri',
                 fontSize: 24,
                 align: 'center',
                 text: json["base_locations"][location_group]["title"],
                 fill: 'white'
             });
-            this.inventoryLayer.add(group_name);
-            let x_pos_base = this.width - INVENTORY_WIDTH + INVENTORY_PADDING;
+            var groupFooter = new Konva.Text({
+                x: tileContainer.x() + 5,
+                y: tileContainer.y() + 5 + 3/4 * tileHeight,
+                width: tileContainer.width() - 10,
+                fontFamily: 'Calibri',
+                fontSize: 24,
+                align: 'center',
+                text: `${json["base_locations"][location_group]["cost"]}${VW_DOLLAR_SIGN}`,
+                fill: 'white'
+            });
+            this.inventoryLayer.add(tileContainer);
+            this.inventoryLayer.add(tileInnerContainer);
+            this.inventoryLayer.add(groupHeader);
+            this.inventoryLayer.add(groupFooter);
             let offset = 10;
             for (let groupCount = 0; groupCount < json["base_locations"][location_group]["number"]; groupCount++) {
                 let capacity = json["base_locations"][location_group]["capacity"];
                 let cost = json["base_locations"][location_group]["cost"];
                 let size = Math.sqrt(capacity / 100) * MAX_ICON_SIZE;
                 let max_per_row = Math.floor((INVENTORY_WIDTH - 2 * INVENTORY_PADDING) / (size + offset));
-                let x_pos = x_pos_base + (groupCount % max_per_row) * (size + offset);
-                let y_pos = group_label_y + 30 + Math.floor(groupCount / max_per_row) * (size + offset);
+                let x_pos = group_label_x //+ (groupCount % max_per_row) * (size + offset);
+                let y_pos = group_label_y //+ Math.floor(groupCount / max_per_row) * (size + offset);
                 let name = `L${baseLocationId}`;
                 Konva.Image.fromURL(
                     json["warehouse_icon_path"],
@@ -408,8 +523,8 @@ const SCTEngine = class {
                         img.setAttrs({
                             width: size,
                             height: size,
-                            x: x_pos,
-                            y: y_pos,
+                            x: x_pos - size / 2 + tileWidth / 2,
+                            y: y_pos - size / 2 + tileHeight / 2,
                             name: name,
                             draggable: true,
                             shadowColor: 'black',
@@ -417,7 +532,7 @@ const SCTEngine = class {
                         shadowOffset: { x: -3, y: 3 },
                         shadowOpacity: 0.5,
                         });
-                        img.inventoryPosition = [x_pos, y_pos];
+                        img.inventoryPosition = [img.x(), img.y()];
                         img.inInventory = true;
                         img.capacity = capacity;
                         img.cost = cost;
@@ -429,7 +544,14 @@ const SCTEngine = class {
                     })
                 baseLocationId += 1;
             }
-            group_label_y += 180;
+            if ((locationGroupId % 2) === 0) group_label_y += tileHeight + INVENTORY_PADDING;
+            if ((locationGroupId % 2) === 1) {
+                group_label_x += tileWidth + INVENTORY_PADDING;
+            }
+            else {
+                group_label_x -= tileWidth + INVENTORY_PADDING
+            }
+            locationGroupId += 1;
         }
     }
 
@@ -547,3 +669,174 @@ const SCTEngine = class {
         }
     }
 }
+
+class CompletionBar extends Konva.Group {
+    constructor({
+                    x=0,  y=0,
+                    width=0, height=0,
+                    barColor="green", outlineColor="grey",
+                    capacity = 100, orientation = "horizontal",
+                    outlineWidth = 2, backGroundColor=null,
+                    label= "", showValue=true,
+                    labelFontSize = 12, formattingCB = (val) => {return `${val}`}
+                } = {}) {
+        super();
+        this.containerX = x;
+        this.containerY = y;
+        this.containerWidth = width;
+        this.containerHeight = height;
+        this.barColor = barColor;
+        this.outlineColor = outlineColor;
+        this.backGroundColor = backGroundColor;
+        this.containerCapacity = capacity;
+        this.containerOrientation = orientation
+        this.outlineWidth = outlineWidth;
+        this.label = label;
+        this.labelFontSize = labelFontSize;
+        this.showValue = showValue;
+        this.formattingCB = formattingCB;
+        this.#buildElements();
+    }
+
+    get barHeight(){
+        if (this.label || this.showValue){
+            return Math.max(this.containerHeight - this.labelFontSize * 2 - this.outlineWidth * 2, 0)
+        }
+        return this.containerHeight
+    }
+
+    #buildElements(){
+        var label=null;
+        if (this.label){
+            label = new Konva.Text({
+                fontSize: this.labelFontSize,
+                fontStyle: "bold",
+                text: this.label,
+                fill: this.barColor,
+                y: this.containerY+ this.outlineWidth * 2 + 5,
+                x: this.containerX+ this.outlineWidth * 2 + 5
+            })
+        }
+
+        if (this.showValue){
+            this.valueText = new Konva.Text({
+                fontSize: this.labelFontSize,
+                fontStyle: "bold",
+                align: "right",
+                text: "0",
+                fill: this.barColor,
+                y: this.containerY+ this.outlineWidth * 2 + 5,
+                x: this.containerX,
+                width: this.containerWidth  - (this.outlineWidth * 2 + 5)
+            })
+        }
+
+        this.capContainer = new Konva.Rect({
+            y: this.containerY,
+            x: this.containerX,
+            width: this.containerWidth,
+            height: this.containerHeight,
+            fill: null,
+            cornerRadius: 0,
+            stroke: this.outlineColor,
+            strokeWidth: this.outlineWidth
+        });
+        if (this.containerOrientation === "vertical"){
+            // todo: fix for horizontal
+            this.capFilled = new Konva.Rect({
+                y: this.capContainer.y() + this.capContainer.height(),
+                x: this.capContainer.x(),
+                width: this.capContainer.width(),
+                height: 0,
+                fill: this.barColor,
+                cornerRadius: this.capContainer.cornerRadius()
+            });
+        } else {
+            this.capFilled = new Konva.Rect({
+                y: this.capContainer.y() + this.containerHeight - this.barHeight ,
+                x: this.capContainer.x(),
+                width: 0,
+                height: this.barHeight,
+                fill: this.barColor,
+                cornerRadius: this.capContainer.cornerRadius()
+            });
+        }
+        if (this.backGroundColor){
+            this.capContainerBackground = new Konva.Rect({
+                y: this.containerY,
+                x: this.containerX,
+                width: this.containerWidth,
+                height: this.barHeight,
+                fill: this.backGroundColor,
+                cornerRadius: this.capContainer.cornerRadius()
+            });
+        this.add(this.capContainerBackground)
+        }
+        if (label) this.add(label)
+        if (this.showValue) this.add(this.valueText)
+        this.add(this.capFilled);
+        this.add(this.capContainer);
+    }
+
+    updateValue(value){
+        if (this.containerOrientation === "vertical") {
+            let newHeight = this.capContainer.height() * value / this.containerCapacity;
+            let newY = this.capContainer.y() + this.capContainer.height() - newHeight;
+            this.capFilled.setAttrs({
+                height: newHeight,
+                y: newY
+            });
+        }else {
+            let newWidth = this.capContainer.width() * value / this.containerCapacity;
+            // let newY = this.capContainer.y() + this.capContainer.height() - newHeight;
+            this.capFilled.setAttrs({
+                width: newWidth,
+                // y: newY
+            });
+            if (value !== null)
+                this.valueText.text(this.formattingCB(value))
+            else
+                this.valueText.text("-")
+        }
+    }
+}
+
+class CustomFontLoader{
+    constructor(font_name){
+      // FONT LOADING DETECTION CODE:
+      var canvas = document.createElement('canvas');
+      this.ctx = canvas.getContext('2d');
+      this.ctx.font = `normal 20px ${font_name}`;
+
+      this.isFontLoaded = false;
+      this.TEXT_TEXT = 'Some test text;';
+      var initialMeasure = this.ctx.measureText(this.TEXT_TEXT);
+      this.initialWidth = initialMeasure.width;
+    }
+
+    whenFontIsLoaded(callback, attemptCount){
+        console.log(`attempt ${attemptCount}`)
+        if (attemptCount === undefined) {
+            attemptCount = 0;
+        }
+        if (attemptCount >= 20) {
+            callback();
+            return;
+        }
+        if (this.isFontLoaded) {
+            callback();
+            return;
+        }
+        const metrics = this.ctx.measureText(this.TEXT_TEXT);
+        const width = metrics.width;
+        if (width !== this.initialWidth) {
+            this.isFontLoaded = true;
+            callback();
+        } else {
+            setTimeout(() => {
+                this.whenFontIsLoaded(callback, attemptCount + 1);
+            }, 1000);
+        }
+    }
+}
+

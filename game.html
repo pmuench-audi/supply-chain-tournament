@@ -6,6 +6,11 @@
     <meta charset="utf-8"/>
     <title>Supply Chain Tournament</title>
     <style>
+        @font-face {
+              font-family: 'AudiType';
+              src: url('./css/AudiType-ExtendedNormal_4.03.ttf');
+            }
+
         body {
             margin: 0;
             padding: 0;
@@ -26,13 +31,17 @@
             vertical-align: top;
         }
     </style>
+     <link
+      href="https://fonts.googleapis.com/css?family=Kavivanar"
+      rel="stylesheet"
+    />
 </head>
 <body>
 <div id="container"></div>
-<div id="controls">
-    <input type="checkbox" id="checkbox"/>
-    <label> Show map overlay </label>
-</div>
+<!--<div id="controls">-->
+<!--    <input type="checkbox" id="checkbox"/>-->
+<!--    <label> Show map overlay </label>-->
+<!--</div>-->
 <script>
 
     'use strict';
@@ -58,12 +67,12 @@
 
     loadConfig();
 
-    var checkbox = document.getElementById('checkbox');
-        checkbox.addEventListener(
-            'click',
-            sct.toggleGrid(),
-            false
-    );
+    // var checkbox = document.getElementById('checkbox');
+    //     checkbox.addEventListener(
+    //         'click',
+    //         sct.toggleGrid(),
+    //         false
+    // );
 
 </script>
 </body>

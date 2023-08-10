@@ -3,7 +3,7 @@
     {"width": 3319,
       "height": 3087
     },
-  "warehouse_icon_path": "/imgs/location.png",
+  "warehouse_icon_path": "/imgs/location_pin.png",
   "factory_icon_path": "/imgs/factory.png",
   "supplier_icon_path": "/imgs/supplier.png",
   "transport_cost": 0.05,
@@ -29,25 +29,25 @@
   ],
   "base_locations": {
     "very_large": {
-      "title": "VERY LARGE",
+      "title": "[100%]",
       "number": 1,
       "capacity": 100,
       "cost": 1000
     },
     "large": {
-      "title": "LARGE",
+      "title": "[50%]",
       "number": 2,
       "capacity": 50,
       "cost": 700
     },
     "medium": {
-      "title": "MEDIUM",
+      "title": "[25%]",
       "number": 4,
       "capacity": 25,
       "cost": 500
     },
     "small": {
-      "title": "SMALL",
+      "title": "[12.5%]",
       "number": 10,
       "capacity": 10,
       "cost": 300
