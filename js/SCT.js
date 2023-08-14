@@ -1,8 +1,11 @@
+// import {Module} from "./highs"
+
 const INVENTORY_WIDTH = 250;
 const INVENTORY_PADDING = 20;
-const MAX_ICON_SIZE = 50;
+const MAX_ICON_SIZE = 40;
 const MAP_OFFSET = INVENTORY_WIDTH + 50;
 const VW_DOLLAR_SIGN = "𝕍";
+
 
 function getConnectorPoints(from, to) {
     const fromX = from.x() + from.width() / 2;
@@ -39,8 +42,14 @@ const SCTEngine = class {
         this.suppliers = new Set();
         this.arrows = {};
         this.#setupStage(container);
-        this.#setupWorker();
+        this.#setupSolver();
+        // this.#setupWorker();
     };
+
+    async #setupSolver(){
+        // importScripts("highs.js");
+        this.highs = await Module();
+    }
 
     #setupWorker() {
         const sct = this;
@@ -186,7 +195,7 @@ const SCTEngine = class {
         this.backgroundImageLayer.add(rect);
 
         Konva.Image.fromURL(
-        "./imgs/Audi_Rings_Medium_wh-RGB.png",
+        "./imgs/sct_logo.png",
         (img) => {
             img.setAttrs({
                 width: 150,
@@ -208,9 +217,6 @@ const SCTEngine = class {
         })
         this.inventoryLayer.add(titleText);
 
-        const cfl = new CustomFontLoader("AudiType")
-        cfl.whenFontIsLoaded(() => {titleText.fontFamily('AudiType'); titleText.fill("white")})
-
         let splitter1 = new Konva.Line({
             points: [20, 150, INVENTORY_WIDTH - 20, 150],
             fill: "white",
@@ -221,15 +227,17 @@ const SCTEngine = class {
         let missionText = new Konva.Text({
             x: 20,
             y: 160,
-            fontSize: 15,
-            fill: "white",
-            text: "Your mission: Set 100% capacity"
+            width: INVENTORY_WIDTH - 2*20,
+            align: "center",
+            fontSize: 12,
+            fill: null,
+            text: "Your mission:\nSet 100% capacity"
         })
         this.inventoryLayer.add(missionText);
 
         this.capCompletionBar = new CompletionBar({
             x: 20,
-            y: 180,
+            y: 200,
             width: INVENTORY_WIDTH - 40,
             height: 40,
             barColor: "green",
@@ -242,12 +250,36 @@ const SCTEngine = class {
         })
         this.inventoryLayer.add(this.capCompletionBar)
 
+        let splitter2 = new Konva.Line({
+            points: [20, 250, INVENTORY_WIDTH - 20, 250],
+            fill: "white",
+            stroke: "white"
+        })
+        this.inventoryLayer.add(splitter2);
+
+        let costText = new Konva.Text({
+            x: 20,
+            y: 270,
+            width: INVENTORY_WIDTH - 2*20,
+            align: "center",
+            fontSize: 12,
+            fill: null,
+            text: "GOAL: Minimize Costs"
+        })
+        this.inventoryLayer.add(costText);
+
+        const cfl = new CustomFontLoader("AudiType")
+        cfl.whenFontIsLoaded(() => {
+            titleText.fontFamily('AudiType'); titleText.fill("white");
+            missionText.fontFamily("AudiType"); missionText.fill("white");
+            costText.fontFamily("AudiType"); costText.fill("white");})
+
         this.totalScoreBar = new CompletionBar({
             x: 20,
-            y: 240,
+            y: 300,
             width: INVENTORY_WIDTH - 40,
             height: 40,
-            barColor: "yellow",
+            barColor: "white",
             outlineColor: "grey",
             orientation: "landscape",
             outlineWidth: 1,
@@ -261,10 +293,10 @@ const SCTEngine = class {
 
         this.transportCostBar = new CompletionBar({
             x: 40,
-            y: 300,
+            y: 360,
             width: INVENTORY_WIDTH - 60,
             height: 40,
-            barColor: "red",
+            barColor: "white",
             outlineColor: "grey",
             orientation: "landscape",
             outlineWidth: 1,
@@ -278,10 +310,10 @@ const SCTEngine = class {
 
         this.palcementCostBar = new CompletionBar({
             x: 40,
-            y: 350,
+            y: 410,
             width: INVENTORY_WIDTH - 60,
             height: 40,
-            barColor: "red",
+            barColor: "white",
             outlineColor: "grey",
             orientation: "landscape",
             outlineWidth: 1,
@@ -461,11 +493,11 @@ const SCTEngine = class {
     }
 
     #drawInventoryContent(json) {
-        var group_label_y = 500;
+        var group_label_y = 470;
         var group_label_x = INVENTORY_PADDING;
         var baseLocationId = 0;
         var locationGroupId = 1;
-        const tileHeight = 120;
+        const tileHeight = 90;
         const tileWidth = (INVENTORY_WIDTH - 3 * INVENTORY_PADDING) / 2;
         for (var location_group in json["base_locations"]) {
             var tileContainer = new Konva.Rect({
@@ -489,7 +521,7 @@ const SCTEngine = class {
                 y: tileContainer.y() + 5,
                 width: tileContainer.width() - 10,
                 fontFamily: 'Calibri',
-                fontSize: 24,
+                fontSize: 18,
                 align: 'center',
                 text: json["base_locations"][location_group]["title"],
                 fill: 'white'
@@ -499,7 +531,7 @@ const SCTEngine = class {
                 y: tileContainer.y() + 5 + 3/4 * tileHeight,
                 width: tileContainer.width() - 10,
                 fontFamily: 'Calibri',
-                fontSize: 24,
+                fontSize: 20,
                 align: 'center',
                 text: `${json["base_locations"][location_group]["cost"]}${VW_DOLLAR_SIGN}`,
                 fill: 'white'
@@ -665,7 +697,9 @@ const SCTEngine = class {
         if (this.totalCapacity >= 100) {
             let txt = this.getModelStr();
             // console.log(txt);
-            this.modelWorker.postMessage(txt);
+            // this.modelWorker.postMessage(txt);
+            let solution =  this.highs.solve(txt);
+            this.#solutionHandler(solution);
         }
     }
 }
@@ -819,7 +853,7 @@ class CustomFontLoader{
         if (attemptCount === undefined) {
             attemptCount = 0;
         }
-        if (attemptCount >= 20) {
+        if (attemptCount >= 5) {
             callback();
             return;
         }
@@ -835,7 +869,7 @@ class CustomFontLoader{
         } else {
             setTimeout(() => {
                 this.whenFontIsLoaded(callback, attemptCount + 1);
-            }, 1000);
+            }, 50);
         }
     }
 }
