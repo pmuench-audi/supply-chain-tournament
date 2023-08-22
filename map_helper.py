@@ -2,7 +2,7 @@ import PIL.Image
 import plotly.graph_objects as go
 
 def main():
-    png_path = r'./imgs/map.png'
+    png_path = r'./imgs/map_nar.png'
     image = PIL.Image.open(png_path)
     # image.show()
     width, height = image.size

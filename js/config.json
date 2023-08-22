@@ -35,22 +35,22 @@
       "cost": 1000
     },
     "large": {
-      "title": "[50%]",
+      "title": "[75%]",
       "number": 2,
-      "capacity": 50,
-      "cost": 700
+      "capacity": 75,
+      "cost": 850
     },
     "medium": {
-      "title": "[25%]",
+      "title": "[50%]",
       "number": 4,
-      "capacity": 25,
-      "cost": 500
+      "capacity": 50,
+      "cost": 600
     },
     "small": {
-      "title": "[12.5%]",
+      "title": "[25%]",
       "number": 10,
-      "capacity": 12.5,
-      "cost": 300
+      "capacity": 25,
+      "cost": 400
     }
   }
 

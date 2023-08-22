@@ -5,6 +5,7 @@
     <script src="./js/highs.js"></script>
 <!--    <script src="./js/highs.wasm"></script>-->
     <script src="./js/SCT.js"></script>
+    <link rel="stylesheet" media="screen" href="https://fontlibrary.org//face/segment7" type="text/css"/>
     <meta charset="utf-8"/>
     <title>Supply Chain Tournament</title>
     <style>
@@ -51,7 +52,7 @@
 
     async function loadConfig() {
         // try {
-            const response = await fetch("js/config.json");
+            const response = await fetch("js/config_NAR.json");
 
             if (!response.ok) {
                 alert("Network response was not OK");
