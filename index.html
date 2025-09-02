@@ -1,92 +1,133 @@
 <!doctype html>
 <html lang="en" class="h-100">
-  <head>
+<head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SUPPLY CHAIN TOURNAMENT</title>
 
     <!-- Bootstrap core CSS -->
-<link href="./css/bootstrap.min.css" rel="stylesheet">
+    <link href="./css/bootstrap.min.css" rel="stylesheet">
 
     <style>
-      .bd-placeholder-img {
-        font-size: 1.125rem;
-        text-anchor: middle;
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        user-select: none;
-      }
-
-      @font-face {
-              font-family: 'AudiType';
-              src: url('./css/AudiType-ExtendedNormal_4.03.ttf');
-            }
-
-      @media (min-width: 768px) {
-        .bd-placeholder-img-lg {
-          font-size: 3.5rem;
+        .bd-placeholder-img {
+            font-size: 1.125rem;
+            text-anchor: middle;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            user-select: none;
         }
-      }
 
-      body {
-        background-image: url("./imgs/Man%20vs%20machine.png");
-        background-repeat: no-repeat;
-        background-attachment: fixed;
-          background-size: cover;
-        background-position: center;
-          background-blend-mode: soft-light;
-          font-family: "AudiType";
-      }
-      html {height: 100%}
+        /*@font-face {*/
+        /*    font-family: 'AudiType';*/
+        /*    src: url('./css/AudiType-ExtendedNormal_4.03.ttf');*/
+        /*}*/
 
-      .h-70 {
-        height: 70%;
-    }
-      .h-20 {
-        height: 20%;
-    }
+        @media (min-width: 768px) {
+            .bd-placeholder-img-lg {
+                font-size: 3.5rem;
+            }
+        }
 
-    .h-10 {
-        height: 10%;
-    }
+        body {
+            background-image: url("./imgs/Man vs machine.png");
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            background-size: cover;
+            background-position: center;
+            background-blend-mode: soft-light;
+            /*font-family: "AudiType";*/
+        }
+
+        html {
+            height: 100%
+        }
+
+        .h-70 {
+            height: 70%;
+        }
+
+        .h-20 {
+            height: 20%;
+        }
+
+        .h-10 {
+            height: 10%;
+        }
     </style>
 
-    
+
     <!-- Custom styles for this template -->
-    <link href="cover.css" rel="stylesheet">
-  </head>
-  <body class="d-flex h-100 text-center text-white bg-dark">
-    
+    <link href="./cover.css" rel="stylesheet">
+</head>
+<body class="d-flex h-100 text-center text-white bg-dark">
+
 <div class="cover-container d-flex w-100 h-100 p-5 mx-auto flex-column">
-  <header class="mb-auto">
-    <div>
-    </div>
-  </header>
+    <header class="mb-auto">
+        <div>
+        </div>
+    </header>
 
-  <main class="container h-100">
-      <div class="row h-10">
-      </div>
-      <div class="row h-70">
-          <div class="col-12">
-            <img class="mb-3 w-25" src="./imgs/Audi_Rings_Medium_wh-RGB.png">
-            <h1 class="mb-3" style="font-weight: bold; font-size: xxx-large">SUPPLY CHAIN TOURNAMENT</h1>
-              <h3>Human vs. Machine</h3>
-          </div>
-      </div>
-      <div class="row h-20">
-          <div class="col-12">
-              <a href="game.html" class="btn btn-lg btn-secondary fw-bold  text-white border-black bg-grey">NEW GAME</a>
-          </div>
-      </div>
-    </p>
-  </main>
+    <main class="container h-100">
+        <div class="row h-10">
+        </div>
+        <div class="row h-70">
+            <div class="col-12">
+<!--                <img class="mb-3 w-25" src="./imgs/Audi_Rings_Medium_wh-RGB.png">-->
+                <h1 class="mb-3" style="font-weight: bold; font-size: xxx-large">SUPPLY CHAIN TOURNAMENT</h1>
+                <h3>Human vs. Machine</h3>
+            </div>
+        </div>
+        <div class="row h-20">
+            <div class="col-12">
+                <a id="NewGameButton" class="btn btn-lg btn-primary fw-bold text-white border-black">NEW GAME</a>
 
-  <footer class="mt-auto text-white-50">
-    <p>2023 by smartDecisions</p>
-  </footer>
+            </div>
+            <!--          <div class="col-12">-->
+            <!--&lt;!&ndash;          <a href="game.html?tutorial=0" class="btn btn-lg btn-secondary fw-bold text-white border-black">NEW GAME</a>&ndash;&gt;-->
+            <!--              <input type="checkbox" aria-label="Checkbox for following text input" label="test"> Show Tutorial-->
+            <!--              </div>-->
+        </div>
+        <!--    </p>-->
+    </main>
+
+    <footer class="mt-auto text-white-50">
+        <p>2023 by smartDecisions</p>
+    </footer>
 </div>
 
+<script>
 
-    
-  </body>
+    'use strict';
+
+    let button = document.getElementById("NewGameButton")
+    button.onclick = function () {
+        const thisHeight = window.innerHeight;
+        const thisWidth = window.innerWidth;
+        const factor = 1024 / 1366
+
+        const targetHeight = thisHeight
+        const targetWidth = factor * targetHeight
+
+        const offsetTop = window.screenY
+        let offsetLeft
+        if (thisWidth > targetWidth) {
+            offsetLeft = window.screenX + (thisWidth - targetWidth) / 2
+        }
+        else {
+            offsetLeft = 0
+        }
+        window.open("./game.html", 'targetWindow',
+            `toolbar=no,
+                                location=no,
+                                status=no,
+                                menubar=no,
+                                left=${offsetLeft},
+                                top=${offsetTop},
+                                scrollbars=yes,
+                                resizable=no,
+                                width=${targetWidth},
+                                height=${targetHeight}`)
+    }
+</script>
+</body>
 </html>

@@ -7,6 +7,7 @@
     <script src="./js/SCT.js"></script>
     <link rel="stylesheet" media="screen" href="https://fontlibrary.org//face/segment7" type="text/css"/>
     <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Supply Chain Tournament</title>
     <style>
         @font-face {
@@ -36,11 +37,8 @@
     </style>
 </head>
 <body>
-<div id="container"></div>
-<!--<div id="controls">-->
-<!--    <input type="checkbox" id="checkbox"/>-->
-<!--    <label> Show map overlay </label>-->
-<!--</div>-->
+    <div id="container"></div>
+
 <script>
 
     'use strict';
@@ -48,11 +46,11 @@
     let width = window.innerWidth;
     let height = window.innerHeight;
 
-    let sct = new SCTEngine(document.getElementById('container'), width, height)
+    let sct = new SCTEngine(document.getElementById('container'), width, height, true, true, true)
 
     async function loadConfig() {
         // try {
-            const response = await fetch("js/config_NAR.json");
+            const response = await fetch("./js/config_real.json");
 
             if (!response.ok) {
                 alert("Network response was not OK");
@@ -65,13 +63,6 @@
     }
 
     loadConfig();
-
-    // var checkbox = document.getElementById('checkbox');
-    //     checkbox.addEventListener(
-    //         'click',
-    //         sct.toggleGrid(),
-    //         false
-    // );
 
 </script>
 </body>

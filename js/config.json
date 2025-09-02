@@ -1,11 +1,11 @@
-{"map_path": "/imgs/map.png",
+{"map_path": "./imgs/map.png",
   "map_size":
     {"width": 3319,
       "height": 3087
     },
-  "warehouse_icon_path": "/imgs/location_pin.png",
-  "factory_icon_path": "/imgs/factory.png",
-  "supplier_icon_path": "/imgs/supplier.png",
+  "warehouse_icon_path": "./imgs/location_pin.png",
+  "factory_icon_path": "./imgs/factory.png",
+  "supplier_icon_path": "./imgs/supplier.png",
   "transport_cost": 0.05,
   "factories": [
     {"name":  "F1",
