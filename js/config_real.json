@@ -1,12 +1,12 @@
-{"background_path": "/imgs/Meer_01.jpg",
-  "map_path": "/imgs/map_eur_light2.png",
+{"background_path": "./imgs/Meer_01.jpg",
+  "map_path": "./imgs/map_eur_light2.png",
   "map_size":
     {"width": 2883,
       "height": 3134
     },
-  "warehouse_icon_path": "/imgs/Pin_Icon_01.png",
-  "factory_icon_path": "/imgs/factory4.png",
-  "supplier_icon_path": "/imgs/supplier3.png",
+  "warehouse_icon_path": "./imgs/Pin_Icon_01.png",
+  "factory_icon_path": "./imgs/factory4.png",
+  "supplier_icon_path": "./imgs/supplier3.png",
   "transport_cost": 0.031875,
   "factories": [
     {"name":  "F1",

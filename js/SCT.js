@@ -744,7 +744,7 @@ Place one or more module manufacturers minimizing the total cost in${VW_DOLLAR_S
                 console.log(`Ended with solution ${this.totalScoreBar.value}`)
             },
             onAbortCB: () => {
-                window.open("index.html", "_self")
+                window.open("./index.html", "_self")
             },
             onAcceptCB: () => {
                 let sol = ""
@@ -753,7 +753,7 @@ Place one or more module manufacturers minimizing the total cost in${VW_DOLLAR_S
                     sol += `${Math.round(this.#scaleFromImg(l.grid_pos[1], "y"))},`
                     sol += `${l.capacity};`
                 })
-                window.open(`result.html?result=${this.totalScoreBar.value}&transportCost=${this.transportCostBar.value}&placementCost=${this.palcementCostBar.value}&sol=${sol}`, "_self")
+                window.open(`./result.html?result=${this.totalScoreBar.value}&transportCost=${this.transportCostBar.value}&placementCost=${this.palcementCostBar.value}&sol=${sol}`, "_self")
                 // open(`result.html?result=${this.totalScoreBar.value}`);
             }
         })
