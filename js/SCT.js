@@ -610,16 +610,6 @@ Place one or more module manufacturers minimizing the total cost in${VW_DOLLAR_S
             }
         // }
 
-        const cfl = new CustomFontLoader("AudiType")
-        cfl.whenFontIsLoaded(() => {
-            titleText?.fontFamily('AudiType');
-            titleText?.fill("white");
-            missionText?.fontFamily("AudiType");
-            missionText?.fill("white");
-            costText?.fontFamily("AudiType");
-            costText?.fill("white");
-        })
-
         this.#updateScore(null)
     };
 

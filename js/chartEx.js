@@ -218,7 +218,6 @@ function initChart() {
                             font: {
                                 size: 24,
                                 weight: "bold",
-                                family: "AudiType"
                                 // color: 'rgb(255, 255, 255)'
                             }
                         },
